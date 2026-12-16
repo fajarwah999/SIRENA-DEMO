@@ -1,18 +1,43 @@
 """API SIRENA. Jalankan dari folder utama proyek:  uvicorn apps.api.main:app --reload"""
 from pathlib import Path
+import sys
 from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from pathlib import Path
-import sys
 
-ROOT_DIR = Path(__file__).resolve().parents[3]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-    
+def _find_project_root() -> Path:
+    current = Path(__file__).resolve().parent
+    for candidate in [current, *current.parents]:
+        if (candidate / "services").exists() and (candidate / "data").exists():
+            return candidate
+        if (candidate / "apps").exists() and (candidate / "services").exists():
+            return candidate
+    return current
+
+
+ROOT_DIR = _find_project_root()
+
+for _path in (ROOT_DIR, ROOT_DIR / "services"):
+    if _path.exists() and str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+
+
+def _resolve_web_file(filename: str) -> Path:
+    candidates = [
+        Path(__file__).resolve().parent.parent / "web" / filename,
+        ROOT_DIR / "apps" / "web" / filename,
+        ROOT_DIR / "web" / filename,
+        Path(__file__).resolve().parent / "web" / filename,
+    ]
+    for path in candidates:
+        if path.exists():
+            return path
+    return candidates[0]
+
+
 from services.activity import store as activity
 from services.agent import memory
 from services.auth import store as auth
@@ -25,8 +50,8 @@ from services.rag.retrieval import FAQ, search_books, similar_books
 from services.requests import store
 from services.tools.catalog_tools import categories, check_availability, dataset_info, get_book, list_books, stats
 
-WEB = Path(__file__).resolve().parents[1] / "web" / "index.html"
-LOGO = WEB.with_name("logo.svg")
+WEB = _resolve_web_file("index.html")
+LOGO = _resolve_web_file("logo.svg")
 app = FastAPI(title="SIRENA API", version="0.6.0")
 loans.apply_to_catalog()  # buku yang masih dipinjam tetap berstatus dipinjam setelah server restart
 
