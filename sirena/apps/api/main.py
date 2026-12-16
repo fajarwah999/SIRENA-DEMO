@@ -6,6 +6,13 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]  # folder sirena/
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+    
 from services.activity import store as activity
 from services.agent import memory
 from services.auth import store as auth
